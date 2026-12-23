@@ -103,6 +103,12 @@ function gcal(item,key){
     '&dates='+stamp(s)+'/'+stamp(real>s?real:new Date(+s+600000))+'&details='+encodeURIComponent(ev.quote||'');
 }
 
+/* Claude 밖에서는 브라우저 다운로드로 파일을 받는다 */
+const browserDownload={save({filename,data}){
+  const url=URL.createObjectURL(new Blob([data],{type:'text/calendar;charset=utf-8'})), a=el('a',{href:url,download:filename});
+  document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+}};
+
 /* 저장 */
 function exampleItem(){
   const d=n=>addDays(today(),n), e=(date,time)=>({date,time,quote:'',flags:[]});
@@ -215,9 +221,10 @@ $('extract').onclick=async()=>{
 function start(s){
   if(s?.src)$('src').value=s.src;
   if(s?.draft){draft=s.draft;editing=s.editing}
+  if(!window.claude?.use)dl=browserDownload;
   renderDraft();renderList();
   window.claude?.hot?.snapshot?.(keep);
-  if(!window.claude?.use){$('msg').textContent='이 환경에서는 직접 입력과 구글 캘린더만 쓸 수 있습니다.';return}
+  if(!window.claude?.use){$('msg').textContent='이 사이트에서는 일정을 자동으로 뽑을 수 없습니다. 직접 입력을 이용하세요.';return}
   claude.use('downloads').then(x=>{dl=x;renderList()});
   claude.use('sample').then(x=>{ai=x;if(x)$('extract').hidden=false;else $('msg').textContent='AI 추출은 로그인한 사용자만 쓸 수 있습니다. 직접 입력은 가능합니다.'});
 }
